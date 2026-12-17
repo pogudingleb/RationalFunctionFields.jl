@@ -153,7 +153,7 @@ end
     rational_interpolator = :VanDerHoevenLecerf,
 )
     oms = rff.oms
-    if are_generators_zero(oms)
+    if are_generators_zero(oms) || isconstant(rff)
         return rff
     end
     gb, fracs, new_rff = nothing, nothing, nothing
@@ -162,7 +162,10 @@ end
         @debug "Cache hit with ($ordering, $up_to_degree)!"
         gb = oms.cached_groebner_bases[ordering, up_to_degree]
         basis_coeffs = map(collect ∘ coefficients, gb)
-        fracs = collect(mapreduce(Set, union!, basis_coeffs))
+        fracs = [
+            parent_ring_change(f, poly_ring(rff)) for f in
+            mapreduce(Set, union!, basis_coeffs)
+        ]
         return RationalFunctionField(fracs)
     end
     #_runtime_logger[:id_calls_to_gb] += 1
@@ -184,7 +187,7 @@ end
         @debug "Groebner basis computed in $runtime seconds"
         basis_coeffs = map(collect ∘ coefficients, gb)
         basis_coeffs_set = mapreduce(Set, union!, basis_coeffs)
-        fracs = collect(basis_coeffs_set)
+        fracs = [parent_ring_change(f, poly_ring(rff)) for f in basis_coeffs_set]
         @debug "Generators up to degrees $(current_degrees) are $fracs"
         @debug "Checking two-sided inclusion modulo a prime"
         time_start = time_ns()
@@ -244,7 +247,6 @@ Returns a set of Groebner bases for multiple different rankings of variables.
     # NOTE: maybe hide the computation of multiple bases inside
     # RationalFunctionField
     gb_rff = RationalFunctionField(cfs)
-    vars = gens(parent(gb_rff.oms))
     if length(vars) == 1
         return ordering_to_generators
     end
