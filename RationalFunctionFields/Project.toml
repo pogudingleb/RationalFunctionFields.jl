@@ -1,6 +1,6 @@
 name = "RationalFunctionFields"
 uuid = "73480bc8-48a2-41cc-880f-208b490ccf65"
-version = "0.3.6"
+version = "0.3.7"
 authors = ["Alexander Demin", "Gleb Pogudin"]
 
 [deps]
