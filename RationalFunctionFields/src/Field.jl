@@ -41,7 +41,7 @@ mutable struct RationalFunctionField{T}
         @assert !isempty(dennums)
         F = new{T}(
             dennums,
-            IdealOMS(dennums),
+            IdealOMS(effective_dennums(dennums)),
             IdealOMS(dennums),
             0,
             Vector{Generic.FracFieldElem{T}}(),
@@ -54,12 +54,37 @@ end
 
 # ------------------------------------------------------------------------------
 
+function effective_dennums(dennums::Vector{Vector{T}}) where {T}
+    ring = parent(first(first(dennums)))
+    normalized = map(dennums) do plist
+        nonzero = filter(!iszero, plist)
+        @assert !isempty(nonzero) "All elements of a component are zero"
+        common = reduce(gcd, nonzero)
+        [divexact(p, common) for p in nonzero]
+    end
+    active = [
+        x for x in gens(ring) if
+        any(p -> degree(p, x) > 0, Iterators.flatten(normalized))
+    ]
+    if isempty(active) || length(active) == nvars(ring)
+        return dennums
+    end
+    reduced_ring, _ = polynomial_ring(
+        base_ring(ring),
+        string.(active),
+        internal_ordering = Nemo.internal_ordering(ring),
+    )
+    return map(plist -> map(p -> parent_ring_change(p, reduced_ring), plist), normalized)
+end
+
+# ------------------------------------------------------------------------------
+
 function trivial(F::RationalFunctionField)
     return isempty(F.dennums)
 end
 
 function isconstant(F::RationalFunctionField)
-    return all(map(d -> all(map(p -> total_degree(p) == 0, d)), F.dennums))
+    return all(is_rational_func_const, generators(F))
 end
 
 function poly_ring(F::RationalFunctionField)
@@ -307,7 +332,7 @@ function field_contains_algebraic(field, ratfuncs, prob_threshold)
     ]
     denoms = map(denominator, ratfuncs)
     ring = parent(numerator(first(ratfuncs)))
-    den_lcm = reduce(lcm, field.oms.dens_to_sat_orig, init = reduce(lcm, denoms))
+    den_lcm = reduce(lcm, field.oms_membership.dens_to_sat_orig, init = reduce(lcm, denoms))
     @debug "Common lcm is $den_lcm"
 
     # this is deg(g) + 1
@@ -319,7 +344,7 @@ function field_contains_algebraic(field, ratfuncs, prob_threshold)
     end
     # computing maximum of deg(f_i) for the generators of the field
     for (i, plist) in enumerate(field.dennums)
-        extra_degree = total_degree(den_lcm) - total_degree(field.oms.dens_qq[i])
+        extra_degree = total_degree(den_lcm) - total_degree(field.oms_membership.dens_qq[i])
         degree = max(degree, extra_degree + maximum(total_degree, plist))
     end
     @debug "\tBound for the degrees is $degree"

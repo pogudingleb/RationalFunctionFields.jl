@@ -102,6 +102,9 @@ is not specified but is assumed to be close to 1.
 )
     time_start = time_ns()
     gb_time = 0
+    if isconstant(rff)
+        return Vector{typeof(one(rff))}()
+    end
     oms = rff.oms
     finite_field = Nemo.Native.GF(2^30 + 3)
     ParamPunPam.reduce_mod_p!(oms, finite_field)
@@ -182,7 +185,8 @@ is not specified but is assumed to be close to 1.
             throw(ErrorException("Rational reconstruction failed."))
         end
         relation_qq_param = evaluate(relation_qq, to_param)
-        relations_qq[i] = relation_qq_param // one(relation_qq_param)
+        relations_qq[i] = parent_ring_change(relation_qq_param, poly_ring(rff)) //
+                          one(poly_ring(rff))
     end
     @debug "Found $(length(relations_qq)) polynomial generators using $(nbpoints) specialization"
     @debug "Time spent on GB computation: $gb_time"
