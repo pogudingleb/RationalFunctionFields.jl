@@ -102,4 +102,4 @@ The output is given below; note `x*y` comes before `x + y`:
 
 ## Contacts
 
-The package is maintained by Alexander Demin ([demin@lix.polytechnique.fr](demin@lix.polytechnique.fr)) and Gleb Pogudin ([gleb.pogudin@polytechnique.edu](mailto:gleb.pogudin@polytechnique.edu)).
+The package is maintained by Alexander Demin ([demin@lix.polytechnique.fr](mailto:demin@lix.polytechnique.fr)) and Gleb Pogudin ([gleb.pogudin@polytechnique.edu](mailto:gleb.pogudin@polytechnique.edu)).
