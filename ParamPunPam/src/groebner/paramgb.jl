@@ -133,7 +133,7 @@ end
 
 function _paramgb_only_degrees(blackbox, ordering, up_to_degree)
     modular = ModularTracker(blackbox)
-    state = GroebnerState(blackbox, ordering)
+    state = GroebnerState(blackbox, ordering, modular.finite_field)
     discover_shape!(state, modular)
     discover_total_degrees!(state, modular, up_to_degree)
     state.param_degrees
@@ -150,18 +150,32 @@ function _paramgb(
 )
     # Keep track of modular computation related stuff
     modular = ModularTracker(blackbox)
-    # Store the state of the computation
-    state = GroebnerState(blackbox, ordering)
-    # Discover the shape of the groebner basis:
-    # its size, and the sizes of polynomials it contains
+    state = prepare_groebner_state(blackbox, ordering, modular, up_to_degree, estimate_degrees)
+    InterpolatorType = select_interpolator(rational_interpolator, polynomial_interpolator)
+    @static if Sys.WORD_SIZE == 32
+        Nd, Dd = interpolation_degrees(state.param_degrees, up_to_degree)
+        n = interpolation_nvars(nvars(parent_params(blackbox)), InterpolatorType)
+        if !is_interpolation_feasible(max(Nd, Dd), modular.finite_field, n)
+            # The learned basis and coefficients belong to the current field.
+            # Learn again over the larger field before interpolating any samples.
+            wide_modular = ModularTracker(Nemo.Native.GF(Nemo.ZZ(WIDE_PRIME)))
+            wide_state = prepare_groebner_state(blackbox, ordering, wide_modular, up_to_degree, estimate_degrees)
+            return interpolate_basis!(wide_state, wide_modular, up_to_degree, assess_correctness, InterpolatorType)
+        end
+    end
+    interpolate_basis!(state, modular, up_to_degree, assess_correctness, InterpolatorType)
+end
+
+function prepare_groebner_state(blackbox, ordering, modular, up_to_degree, estimate_degrees)
+    state = GroebnerState(blackbox, ordering, modular.finite_field)
     discover_shape!(state, modular)
-    # Discover the total degrees of parameters in the coefficients. 
     if estimate_degrees
         discover_total_degrees!(state, modular, up_to_degree)
     end
-    # Interpolate the exponents in the parametric coefficients.
-    # This uses exactly 1 prime number
-    InterpolatorType = select_interpolator(rational_interpolator, polynomial_interpolator)
+    state
+end
+
+function interpolate_basis!(state, modular, up_to_degree, assess_correctness, ::Type{InterpolatorType}) where {InterpolatorType}
     @label InterpolateUsingOnePrime
     interpolate_exponents!(state, modular, up_to_degree, InterpolatorType)
     # Interpolate the rational coefficients of the parametric coefficients. This
@@ -361,6 +375,15 @@ function discover_total_degrees!(state, modular, up_to_degree)
     nothing
 end
 
+interpolation_nvars(n, ::Type{CuytLee}) = n
+interpolation_nvars(n, ::Type{VanDerHoevenLecerf}) = n + 1
+
+function interpolation_degrees(total_degrees, up_to_degree)
+    Nd = maximum(d -> maximum(dd -> dd[1], d), total_degrees; init=0)
+    Dd = maximum(d -> maximum(dd -> dd[2], d), total_degrees; init=0)
+    min(Nd, up_to_degree[1]), min(Dd, up_to_degree[2])
+end
+
 # Interpolates the exponents of the parametric coefficients of the Groebner
 # basis. Assumes that the order of the selected finite field is large enough for
 # this.
@@ -376,19 +399,14 @@ function interpolate_exponents!(state, modular, up_to_degree, ::Type{Interpolato
     n = length(gens(Ra))
     shape = state.shape
     gb_context = state.gb_context
-    # Calculate the degrees for interpolation
-    Nd = up_to_degree[1]
-    Dd = up_to_degree[2]
     total_degrees = state.param_degrees
-    Nd_estimated = maximum(d -> maximum(dd -> dd[1], d), total_degrees)
-    Dd_estimated = maximum(d -> maximum(dd -> dd[2], d), total_degrees)
-    Nd = min(Nd, Nd_estimated)
-    Dd = min(Dd, Dd_estimated)
+    Nd, Dd = interpolation_degrees(total_degrees, up_to_degree)
     Nds, Dds = repeat([Nd], n), repeat([Dd], n)
 
-    if !is_interpolation_feasible(max(Nd, Dd), K, n)
+    encoding_nvars = interpolation_nvars(n, InterpolatorType)
+    if !is_interpolation_feasible(max(Nd, Dd), K, encoding_nvars)
         @warn "In the prime number interpolation approach the field order might be too small" Nd Dd n max(Nd, Dd) * log(
-            _first_primes[n]
+            _first_primes[encoding_nvars]
         ) log(BigInt(order(K)))
     end
 

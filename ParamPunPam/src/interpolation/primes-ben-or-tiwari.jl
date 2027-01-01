@@ -9,7 +9,13 @@
 const _first_primes = Primes.nextprimes(2, 200)
 const _prime_to_idx = Dict(_first_primes .=> 1:length(_first_primes))
 
-is_interpolation_feasible(D, K, n) = D * log(_first_primes[n]) < log(BigInt(order(K)))
+function is_interpolation_feasible(D, K, n)
+    # p_n^D < order(K), using an exact comparison without building p_n^D.
+    D < ndigits(BigInt(order(K)) - 1; base=_first_primes[n])
+end
+
+lift_uint64(c::Nemo.fpFieldElem) = UInt64(UInt(Nemo.lift(Nemo.ZZ, c)))
+lift_uint64(c::Nemo.FpFieldElem) = UInt64(BigInt(Nemo.lift(Nemo.ZZ, c)))
 
 """
     PrimesBenOrTiwari
@@ -83,7 +89,7 @@ function factor_exponents(mi::Vector{T}, n::Integer, factors::Vector{U}) where {
     exps = Vector{Vector{UInt64}}(undef, length(mi))
     i = 1
     while i <= length(mi)
-        flag, factorization = factor_with_known_factors(UInt64(data(mi[i])), factors)
+        flag, factorization = factor_with_known_factors(lift_uint64(mi[i]), factors)
         if !flag
             break
         end
