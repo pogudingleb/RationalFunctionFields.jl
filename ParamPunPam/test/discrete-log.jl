@@ -49,34 +49,37 @@
             @test x == d
         end
     end
-    F = Nemo.Native.GF(3 * 2^30 + 1)
-    ord = 3 * 2^30
-    PF = ParamPunPam.PrecomputedField(F)
-    buf = ParamPunPam.DiscreteLogBuffers(PF)
-    # for some generators of F
-    for a in [274810138, 2082094268, 1727712020, 1894941899]
-        a = F(a)
-        for d in rand(0:(3 * 2 ^ 30 - 1), 100)
-            y = a^d
-            x = ParamPunPam.pohlig_hellman_discrete_log(a, y, ord, buf)
-            @test x == d
-            x = ParamPunPam.discrete_log(a, y, ord, buf)
-            @test x == d
+    # Discrete logarithms are limited to fields whose order fits into Int
+    if Sys.WORD_SIZE == 64
+        F = Nemo.Native.GF(3 * 2^30 + 1)
+        ord = 3 * 2^30
+        PF = ParamPunPam.PrecomputedField(F)
+        buf = ParamPunPam.DiscreteLogBuffers(PF)
+        # for some generators of F
+        for a in [274810138, 2082094268, 1727712020, 1894941899]
+            a = F(a)
+            for d in rand(0:(3 * 2 ^ 30 - 1), 100)
+                y = a^d
+                x = ParamPunPam.pohlig_hellman_discrete_log(a, y, ord, buf)
+                @test x == d
+                x = ParamPunPam.discrete_log(a, y, ord, buf)
+                @test x == d
+            end
         end
-    end
-    F = Nemo.Native.GF(2^62 + 135)
-    ord = 2^62 + 134
-    PF = ParamPunPam.PrecomputedField(F)
-    buf = ParamPunPam.DiscreteLogBuffers(PF)
-    # for some generators of F
-    for a in [2498537638257874653, 1591250119780590526]
-        a = F(a)
-        for d in rand(0:(2 ^ 62 + 134), 100)
-            y = a^d
-            x = ParamPunPam.pohlig_hellman_discrete_log(a, y, ord, buf)
-            @test x == d
-            x = ParamPunPam.discrete_log(a, y, ord, buf)
-            @test x == d
+        F = Nemo.Native.GF(2^62 + 135)
+        ord = 2^62 + 134
+        PF = ParamPunPam.PrecomputedField(F)
+        buf = ParamPunPam.DiscreteLogBuffers(PF)
+        # for some generators of F
+        for a in [2498537638257874653, 1591250119780590526]
+            a = F(a)
+            for d in rand(0:(2 ^ 62 + 134), 100)
+                y = a^d
+                x = ParamPunPam.pohlig_hellman_discrete_log(a, y, ord, buf)
+                @test x == d
+                x = ParamPunPam.discrete_log(a, y, ord, buf)
+                @test x == d
+            end
         end
     end
 end

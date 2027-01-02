@@ -1,4 +1,4 @@
-FIELDS = [Nemo.Native.GF(2^62 + 135), Nemo.Native.GF(2^31 - 1)]
+FIELDS = [F62, Nemo.Native.GF(2^31 - 1)]
 
 t1, t2 = 0, 0
 
