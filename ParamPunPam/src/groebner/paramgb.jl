@@ -133,7 +133,7 @@ end
 
 function _paramgb_only_degrees(blackbox, ordering, up_to_degree)
     modular = ModularTracker(blackbox)
-    state = GroebnerState(blackbox, ordering)
+    state = GroebnerState(blackbox, ordering, modular.finite_field)
     discover_shape!(state, modular)
     discover_total_degrees!(state, modular, up_to_degree)
     state.param_degrees
@@ -151,11 +151,11 @@ function _paramgb(
     # Keep track of modular computation related stuff
     modular = ModularTracker(blackbox)
     # Store the state of the computation
-    state = GroebnerState(blackbox, ordering)
+    state = GroebnerState(blackbox, ordering, modular.finite_field)
     # Discover the shape of the groebner basis:
     # its size, and the sizes of polynomials it contains
     discover_shape!(state, modular)
-    # Discover the total degrees of parameters in the coefficients. 
+    # Discover the total degrees of parameters in the coefficients.
     if estimate_degrees
         discover_total_degrees!(state, modular, up_to_degree)
     end
@@ -361,6 +361,11 @@ function discover_total_degrees!(state, modular, up_to_degree)
     nothing
 end
 
+# The number of variables in the polynomials passed to PrimesBenOrTiwari.
+# VanDerHoevenLecerf adds a homogenizing variable.
+interpolation_nvars(n, ::Type{CuytLee}) = n
+interpolation_nvars(n, ::Type{VanDerHoevenLecerf}) = n + 1
+
 # Interpolates the exponents of the parametric coefficients of the Groebner
 # basis. Assumes that the order of the selected finite field is large enough for
 # this.
@@ -386,9 +391,10 @@ function interpolate_exponents!(state, modular, up_to_degree, ::Type{Interpolato
     Dd = min(Dd, Dd_estimated)
     Nds, Dds = repeat([Nd], n), repeat([Dd], n)
 
-    if !is_interpolation_feasible(max(Nd, Dd), K, n)
+    encoding_nvars = interpolation_nvars(n, InterpolatorType)
+    if !is_interpolation_feasible(max(Nd, Dd), K, encoding_nvars)
         @warn "In the prime number interpolation approach the field order might be too small" Nd Dd n max(Nd, Dd) * log(
-            _first_primes[n]
+            _first_primes[encoding_nvars]
         ) log(BigInt(order(K)))
     end
 

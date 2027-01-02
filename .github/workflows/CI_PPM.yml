@@ -25,6 +25,13 @@ jobs:
       - uses: julia-actions/setup-julia@latest
         with:
           version: ${{ matrix.julia-version }}
+          arch: ${{ matrix.julia-arch }}
+      - name: Check Julia architecture
+        shell: julia --color=yes {0}
+        run: |
+          expected = "${{ matrix.julia-arch }}" == "x86" ? 32 : 64
+          @info "Julia build" Sys.MACHINE Sys.WORD_SIZE
+          Sys.WORD_SIZE == expected || error("expected a $expected-bit Julia")
       - uses: julia-actions/julia-buildpkg@latest
       - uses: julia-actions/julia-runtest@latest
         with:

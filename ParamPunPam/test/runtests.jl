@@ -18,6 +18,11 @@ function get_test_files()
     return result
 end
 
+# A 63-bit prime field used across the tests. The prime does not fit into a
+# machine word on 32-bit systems, so the field is backed by ZZRingElem there.
+const P62 = ZZ(2)^62 + 135
+const F62 = Sys.WORD_SIZE == 64 ? Nemo.Native.GF(UInt(P62)) : Nemo.Native.GF(P62)
+
 @info "Testing started"
 
 all_tests = get_test_files()
