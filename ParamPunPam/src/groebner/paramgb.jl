@@ -175,7 +175,13 @@ function prepare_groebner_state(blackbox, ordering, modular, up_to_degree, estim
     state
 end
 
-function interpolate_basis!(state, modular, up_to_degree, assess_correctness, ::Type{InterpolatorType}) where {InterpolatorType}
+function interpolate_basis!(
+    state,
+    modular,
+    up_to_degree,
+    assess_correctness,
+    ::Type{InterpolatorType}
+) where {InterpolatorType}
     @label InterpolateUsingOnePrime
     interpolate_exponents!(state, modular, up_to_degree, InterpolatorType)
     # Interpolate the rational coefficients of the parametric coefficients. This
